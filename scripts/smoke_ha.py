@@ -7,6 +7,7 @@ import asyncio
 import logging
 import shutil
 import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import MappingProxyType
@@ -32,19 +33,34 @@ _ENTITIES = {
 }
 
 
-def statistics(directory: Path) -> dict[str, tuple[str | None, int]]:
+def statistics(directory: Path) -> dict[str, tuple[int, str | None, int, float]]:
     """Read only the temporary Recorder database."""
     with sqlite3.connect(directory / "home-assistant_v2.db") as connection:
         return {
-            entity: (unit, statistic_count)
-            for entity, unit, statistic_count in connection.execute(
-                """SELECT meta.statistic_id, meta.unit_of_measurement, count(term.id)
+            entity: (metadata_id, unit, statistic_count, first_mean)
+            for entity, metadata_id, unit, statistic_count, first_mean in connection.execute(
+                """SELECT meta.statistic_id, meta.id, meta.unit_of_measurement, count(term.id),
+                          (SELECT first.mean FROM statistics_short_term AS first
+                           WHERE first.metadata_id = meta.id ORDER BY first.start_ts LIMIT 1)
                 FROM statistics_meta AS meta
                 JOIN statistics_short_term AS term ON term.metadata_id = meta.id
-                GROUP BY meta.statistic_id, meta.unit_of_measurement"""
+                GROUP BY meta.statistic_id, meta.id, meta.unit_of_measurement"""
             )
             if entity in _ENTITIES
         }
+
+
+async def compile_statistics(
+    hass: HomeAssistant, directory: Path, start: datetime
+) -> dict[str, tuple[int, str | None, int, float]]:
+    """Compile and commit a five-minute slot in the isolated recorder."""
+    recorder = get_instance(hass)
+    await recorder.async_block_till_done()
+    recorder.queue_task(StatisticsTask(start, False))
+    committed: asyncio.Future[None] = hass.loop.create_future()
+    recorder.queue_task(SynchronizeTask(committed))
+    await asyncio.wait_for(committed, timeout=10)
+    return await hass.async_add_executor_job(statistics, directory)
 
 
 async def smoke(directory: Path) -> None:
@@ -64,6 +80,24 @@ async def smoke(directory: Path) -> None:
             "SQLite recorder setup failed.",
         )
         await config.async_start()
+        require(
+            await async_setup_component(config, "sensor", {}), "Sensor setup failed."
+        )
+        # Seed the original state classes and units into real Recorder statistics.
+        now = dt_util.utcnow()
+        initial_slot = now.replace(minute=now.minute // 5 * 5, second=0, microsecond=0)
+        for entity, (_, unit) in _ENTITIES.items():
+            attributes = {"state_class": "measurement"}
+            if unit is not None:
+                attributes["unit_of_measurement"] = unit
+            config.states.async_set(entity, "1", attributes)
+        original = await compile_statistics(config, directory, initial_slot)
+        require(
+            set(original) == set(_ENTITIES), "Legacy statistics could not be seeded."
+        )
+        for entity in _ENTITIES:
+            config.states.async_remove(entity)
+
         entry = ConfigEntry(
             domain="ssm",
             data={
@@ -122,25 +156,22 @@ async def smoke(directory: Path) -> None:
                 f"source time {state.attributes.get('last_updated')}"
             )
 
-        recorder = get_instance(config)
-        await recorder.async_block_till_done()
-        now = dt_util.utcnow()
-        recorder.queue_task(
-            StatisticsTask(
-                now.replace(minute=now.minute // 5 * 5, second=0, microsecond=0), False
-            )
+        metadata = await compile_statistics(
+            config, directory, initial_slot + timedelta(minutes=5)
         )
-        # Wait behind the statistics task even if the worker has dequeued it.
-        committed: asyncio.Future[None] = config.loop.create_future()
-        recorder.queue_task(SynchronizeTask(committed))
-        await asyncio.wait_for(committed, timeout=10)
-        metadata = await config.async_add_executor_job(statistics, directory)
         for entity, (_, unit) in _ENTITIES.items():
             state = config.states.get(entity)
+            metadata_id, current_unit, sample_count, original_mean = metadata[entity]
+            require(
+                metadata_id == original[entity][0]
+                and current_unit == unit
+                and original_mean == 1,
+                f"SQLite statistics identity, unit or existing sample changed for {entity}.",
+            )
             if state is not None and state.state != "unknown":
                 require(
-                    entity in metadata and metadata[entity][0] == unit,
-                    f"SQLite did not record numeric statistics with the expected unit for {entity}.",
+                    sample_count > original[entity][2],
+                    f"No new valid statistic for {entity}.",
                 )
         print(f"PASS SQLite short-term statistics for {', '.join(metadata)}")
 

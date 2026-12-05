@@ -27,7 +27,7 @@ Prefer an isolated smoke test for development builds. A temporary production ins
 
 ## Reproduce the isolated smoke test
 
-Run against the correct Home Assistant image from an isolated checkout with no production files mounted. The script starts Core, uses a temporary SQLite recorder, adds a synthetic version 1.1 config entry, compares the live states and original identities, and unloads the entry. It can reach the public SSM hosts and does not publish ports.
+Run against the correct Home Assistant image from an isolated checkout with no production files mounted. The script starts Core, uses a temporary SQLite recorder, seeds representative 1.3.0 statistics, and adds a synthetic version 1.1 config entry. It checks live readings, compatible old and new statistics, registry identities, reload, and unload. It can reach the public SSM hosts and does not publish ports.
 
 ```sh
 docker run --rm --network bridge --read-only --tmpfs /tmp \
