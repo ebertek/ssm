@@ -1,0 +1,27 @@
+{
+  "result": {
+    "safeTimeResults": [
+      {
+        "shadowDescription": "i direkt solljus",
+        "safeTime": 50,
+        "restOfDay": false,
+        "safeTimeHours": 0,
+        "safeTimeMinutes": 50
+      },
+      {
+        "shadowDescription": "i lite skugga",
+        "safeTime": 100,
+        "restOfDay": false,
+        "safeTimeHours": 1,
+        "safeTimeMinutes": 40
+      },
+      {
+        "shadowDescription": "i mycket skugga",
+        "safeTime": 210,
+        "restOfDay": false,
+        "safeTimeHours": 3,
+        "safeTimeMinutes": 30
+      }
+    ]
+  }
+}
