@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Final, NotRequired, TypedDict
+from zoneinfo import ZoneInfo
 
 DOMAIN: Final[str] = "ssm"
 
@@ -18,6 +20,7 @@ MODEL: Final[str] = "Radiation and UV Monitor"
 RADIATION_HISTORY_URL: Final[str] = (
     "https://karttjanst.ssm.se/data/getHistoryForStation"
 )
+RADIATION_STATIONS_URL: Final = "https://karttjanst.ssm.se/data/gammastations"
 UV_INDEX_URL: Final[str] = (
     "https://www.stralsakerhetsmyndigheten.se/api/uvindex/{location}"
 )
@@ -27,6 +30,16 @@ SUN_TIME_CALCULATE_URL: Final[str] = (
 SUN_TIME_CALCULATE_WITH_INDEX_URL: Final[str] = (
     "https://www.stralsakerhetsmyndigheten.se/api/v1/suntime/calculatewithindex"
 )
+
+STOCKHOLM: Final = ZoneInfo("Europe/Stockholm")
+RADIATION_WINDOW: Final = timedelta(hours=4)
+UV_MAX_AGE: Final = timedelta(hours=48)
+POLL_INTERVAL: Final = timedelta(minutes=15)
+RADIATION_INTERVAL: Final = timedelta(minutes=30)
+UV_REFRESH_INTERVAL: Final = timedelta(hours=3)
+
+# The SSM map lists older and replacement instruments at these same sites.
+REPLACEMENT_STATIONS: Final = {"20": "1279", "18": "1280"}
 
 
 class StationDescription(TypedDict):
@@ -54,10 +67,12 @@ class SkinTypeDescription(TypedDict):
 
 
 STATIONS: Final[list[StationDescription]] = [
-    {"id": "20", "name": "Bjuruklubb (Skellefteå)"},
+    {"id": "20", "name": "Bjuruklubb (Skellefteå), legacy"},
+    {"id": "1279", "name": "Bjuröklubb (Skellefteå)"},
     {"id": "5", "name": "Brämön"},
     {"id": "7", "name": "Fårösund"},
-    {"id": "18", "name": "Gielas (Kittelfjäll)"},
+    {"id": "18", "name": "Gielas (Kittelfjäll), legacy"},
+    {"id": "1280", "name": "Gielas (Kittelfjäll)"},
     {"id": "8", "name": "Gävle"},
     {"id": "17", "name": "Göteborg"},
     {"id": "16", "name": "Hallands Väderö"},
@@ -219,3 +234,7 @@ SKIN_TYPES: Final[list[SkinTypeDescription]] = [
     {"id": "5", "name": "Type 5 (Brown, very rarely burns)"},
     {"id": "6", "name": "Type 6 (Dark brown, never burns)"},
 ]
+
+STATION_BY_ID: Final = {station["id"]: station for station in STATIONS}
+LOCATION_BY_ID: Final = {location["id"]: location for location in LOCATIONS}
+SKIN_TYPE_IDS: Final = frozenset(skin_type["id"] for skin_type in SKIN_TYPES)

@@ -3,48 +3,56 @@
   "config": {
     "step": {
       "user": {
-        "title": "Csatlakozás az SSM adataihoz",
-        "description": "Állítsd be a Svéd Sugárbiztonsági Hatóság integrációját a sugárzás- és UV-adatok figyeléséhez.",
+        "title": "Csatlakozás az SSM-hez",
+        "description": "Válasszon gammaállomást, UV-előrejelzési helyet vagy mindkettőt. A napozási idő becsléséhez válasszon bőrtípust is.",
         "data": {
           "name": "Név",
-          "station": "Állomás a sugárzási adatokhoz",
-          "location": "Hely az UV-indexhez",
+          "station": "Gamma-mérőállomás",
+          "location": "UV-előrejelzési hely",
           "skin_type": "Bőrtípus"
+        },
+        "data_description": {
+          "name": "A szolgáltatás neve a Home Assistantban.",
+          "station": "Válasszon állomást az SSM térképéről, vagy hagyja ki a gammamérést.",
+          "location": "Válasszon svédországi helyet a derült égboltra vonatkozó UV-előrejelzéshez.",
+          "skin_type": "Nem kötelező. Az SSM UV-helyszín kiválasztása esetén használja az expozíció becsléséhez."
+        }
+      },
+      "reconfigure": {
+        "title": "SSM-adatforrások módosítása",
+        "description": "Módosítsa a kiválasztott adatforrásokat. Állomásváltáskor az új mérések ugyanabba az előzménybe kerülnek.",
+        "data": {
+          "station": "Gamma-mérőállomás",
+          "location": "UV-előrejelzési hely",
+          "skin_type": "Bőrtípus"
+        },
+        "data_description": {
+          "station": "Válasszon állomást az SSM térképéről, vagy hagyja ki a gammamérést.",
+          "location": "Válasszon svédországi helyet a derült égboltra vonatkozó UV-előrejelzéshez.",
+          "skin_type": "Nem kötelező. Az SSM UV-helyszín kiválasztása esetén használja az expozíció becsléséhez."
         }
       }
     },
     "error": {
-      "cannot_connect": "A kiválasztott SSM-beállítás érvénytelen.",
-      "unknown": "Váratlan hiba történt."
+      "select_source": "Válasszon gammaállomást, UV-előrejelzési helyet vagy mindkettőt.",
+      "invalid_station": "Válasszon működő gammaállomást. A csereállomások külön szerepelnek a térképen.",
+      "station_no_data": "Az állomásról nincs friss mérés. Ellenőrizze az SSM térképét vagy válasszon másik állomást.",
+      "invalid_location": "Válasszon támogatott UV-előrejelzési helyet.",
+      "invalid_skin_type": "Válasszon támogatott bőrtípust és UV-előrejelzési helyet.",
+      "cannot_connect": "Az SSM nem adott aktuális adatot. Próbálkozzon újra vagy ellenőrizze az adatforrást."
     },
     "abort": {
-      "already_configured": "Ez az SSM-beállítás már konfigurálva van."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "SSM integrációs beállítások",
-        "description": "Frissítsd a sugárzás- és UV-adatok figyelésének beállításait.",
-        "data": {
-          "station": "Állomás a sugárzási adatokhoz",
-          "location": "Hely az UV-indexhez",
-          "skin_type": "Bőrtípus"
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "A kiválasztott SSM-beállítás érvénytelen.",
-      "unknown": "Váratlan hiba történt."
+      "already_configured": "Ezek az adatforrások már be vannak állítva.",
+      "reconfigure_successful": "Az SSM-adatforrások frissültek."
     }
   },
   "selector": {
     "station": {
       "options": {
-        "20": "Bjuruklubb (Skellefteå)",
+        "20": "Bjuruklubb (Skellefteå), korábbi",
         "5": "Brämön",
         "7": "Fårösund",
-        "18": "Gielas (Kittelfjäll)",
+        "18": "Gielas (Kittelfjäll), korábbi",
         "8": "Gävle",
         "17": "Göteborg",
         "16": "Hallands Väderö",
@@ -68,7 +76,10 @@
         "24": "Visingsö",
         "1277": "Växjö",
         "23": "Öland északi csücske",
-        "13": "Öland déli csücske"
+        "13": "Öland déli csücske",
+        "none": "Nincs",
+        "1279": "Bjuröklubb (Skellefteå)",
+        "1280": "Gielas (Kittelfjäll)"
       }
     },
     "location": {
@@ -94,24 +105,26 @@
         "sverige-vemdalen": "Vemdalen",
         "sverige-oland": "Öland",
         "sverige-orebro": "Örebro",
-        "sverige-ostersund": "Östersund"
+        "sverige-ostersund": "Östersund",
+        "none": "Nincs"
       }
     },
     "skin_type": {
       "options": {
-        "1": "1-es típus: Mindig leég, sosem barnul (nagyon világos, szeplős); \"kelta\" típus.",
-        "2": "2-es típus: Általában leég, csak minimálisan barnul (világos bőrű európai).",
-        "3": "3-as típus: Néha enyhén leég, egyenletesen barnul (aranybarna vagy olívás); közepesen világos vagy sötétebb európai.",
-        "4": "4-es típus: Csak minimálisan ég le, mindig jól barnul (középbarnás, olívás bőr).",
-        "5": "5-ös típus: Nagyon ritkán ég le, könnyen barnul (sötétbarna bőr); \"barna\" típus.",
-        "6": "6-os típus: Soha nem ég le (mélyen pigmentált sötétbarna vagy fekete bőr); \"fekete\" típus."
+        "1": "1 · Mindig leég, sosem barnul",
+        "2": "2 · Gyakran leég, enyhén barnul",
+        "3": "3 · Néha leég, fokozatosan barnul",
+        "4": "4 · Ritkán ég le, könnyen barnul",
+        "5": "5 · Nagyon ritkán ég le, könnyen barnul",
+        "6": "6 · Nem ég le, erősen pigmentált bőr",
+        "none": "Nincs"
       }
     }
   },
   "entity": {
     "sensor": {
       "min_soltid": {
-        "name": "Napon tölthető idő",
+        "name": "Becsült napozási idő",
         "state_attributes": {
           "shade_direct_sun": {
             "name": "Közvetlen napfényben (szélesség alapján)"
@@ -132,7 +145,13 @@
             "name": "Teljes árnyékban (UV-index alapján)"
           },
           "last_updated": {
-            "name": "Utoljára frissítve"
+            "name": "A megfigyelés vagy a forrásadat ideje"
+          },
+          "rest_of_day": {
+            "name": "Az SSM eredménye a nap hátralévő részére érvényes"
+          },
+          "calculation_method": {
+            "name": "Számítási módszer"
           }
         }
       },
@@ -166,7 +185,10 @@
             }
           },
           "last_updated": {
-            "name": "Utoljára frissítve"
+            "name": "A megfigyelés vagy a forrásadat ideje"
+          },
+          "forecast_hour": {
+            "name": "Előrejelzési óra"
           }
         }
       },
@@ -183,10 +205,18 @@
             "name": "Átlagos szint"
           },
           "last_updated": {
-            "name": "Utoljára frissítve"
+            "name": "A megfigyelés vagy a forrásadat ideje"
           }
         }
       }
+    }
+  },
+  "exceptions": {
+    "no_sources": {
+      "message": "Egyetlen SSM-adatforrás sem adott használható adatot. A Home Assistant újrapróbálkozik."
+    },
+    "invalid_settings": {
+      "message": "Az újrakonfigurálásnál válasszon támogatott állomást vagy UV-előrejelzési helyet."
     }
   }
 }
