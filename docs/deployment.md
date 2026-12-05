@@ -35,4 +35,4 @@ docker run --rm --network bridge --read-only --tmpfs /tmp \
   ghcr.io/home-assistant/home-assistant:2026.12.0 -m scripts.smoke_ha --live
 ```
 
-For deterministic failure and recovery tests on an existing dev environment, use the commands in [Contributing](../CONTRIBUTING.md). The live smoke test uses public Sala and Stockholm. It needs a recent gamma observation and a UV forecast for the current Swedish local hour.
+Run `scripts/test_container.sh IMAGE` to exercise simulated failures and recovery against that same image with networking disabled. For local tests, see [Contributing](../CONTRIBUTING.md). The live smoke test uses public Sala and Stockholm. It needs a recent gamma observation and a UV forecast for the current Swedish local hour.

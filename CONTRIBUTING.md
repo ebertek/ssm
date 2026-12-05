@@ -24,7 +24,7 @@ zizmor --offline .github/workflows
 gitleaks git --redact
 ```
 
-CI exercises the declared minimum release, latest stable release, and a recorded deployment baseline. It de-duplicates versions and checks a published beta or a development build separately when it is on PyPI. Update the deployment version in the workflow when changing the validation target. Current stable Core is used for static typing and dependency auditing.
+CI exercises the declared minimum release, latest stable release, and a recorded deployment baseline. It de-duplicates versions and checks a published beta or a development build separately via PyPI or the published Home Assistant container. Update the deployment version in the workflow when changing the validation target. Current stable Core is used for static typing and dependency auditing.
 
 To make a few read-only requests to the real SSM services:
 

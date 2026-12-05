@@ -14,7 +14,7 @@ from types import MappingProxyType
 from homeassistant import loader
 from homeassistant.bootstrap import async_load_base_functionality
 from homeassistant.components.recorder import get_instance
-from homeassistant.components.recorder.tasks import StatisticsTask
+from homeassistant.components.recorder.tasks import StatisticsTask, SynchronizeTask
 from homeassistant.config_entries import ConfigEntries, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -130,7 +130,10 @@ async def smoke(directory: Path) -> None:
                 now.replace(minute=now.minute // 5 * 5, second=0, microsecond=0), False
             )
         )
-        await recorder.async_block_till_done()
+        # Wait behind the statistics task even if the worker has dequeued it.
+        committed: asyncio.Future[None] = config.loop.create_future()
+        recorder.queue_task(SynchronizeTask(committed))
+        await asyncio.wait_for(committed, timeout=10)
         metadata = await config.async_add_executor_job(statistics, directory)
         for entity, (_, unit) in _ENTITIES.items():
             state = config.states.get(entity)
@@ -164,7 +167,11 @@ async def smoke(directory: Path) -> None:
             await config.config_entries.async_unload(entry.entry_id),
             "SSM unloading failed.",
         )
-        print("PASS reload, registry identity and unload")
+        require(
+            await config.async_add_executor_job(statistics, directory) == metadata,
+            "Recorded statistics changed when the entry was reloaded.",
+        )
+        print("PASS reload, registry identity, statistics persistence and unload")
     finally:
         await config.async_stop(force=True)
 

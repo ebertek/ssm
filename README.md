@@ -68,10 +68,10 @@ Upgrade in place. Version 1.4 reads the version 1.1 entry schema and legacy opti
 
 The exposure sensor can now show `unknown` when the source reports **rest of day**. Older versions could put an internal SSM value in the time series for that case. Existing statistics are retained. The timestamp attributes now describe the source time or applicable hour, so a successful fetch of identical data does not advance them.
 
+If you are upgrading directly from a release before 1.3.0, Home Assistant may still have the older statistics unit labels `UV` or `minutes`. Check **Developer tools → Statistics** after upgrading. If Home Assistant prompts for a unit correction and the old series uses those legacy labels, select the current label without rescaling its values. Both releases use the same numerical scale for these two sensors.
+
 See [development and release instructions](CONTRIBUTING.md), the [upstream contract](docs/upstream.md), and the [internal quality assessment](docs/quality-scale.md).
 
 ## Attribution and license
 
 Data comes from [Strålsäkerhetsmyndigheten](https://www.stralsakerhetsmyndigheten.se/). SSM’s clear-sky UV forecasts are based on Copernicus Atmosphere Monitoring Service (CAMS) data. The source code and the independent integration artwork are covered by the [Apache 2.0 license](LICENSE). Upstream data and third-party material remain subject to their own terms.
-
-If you are upgrading directly from a release before 1.3.0, Home Assistant may still have the older statistics unit labels `UV` or `minutes`. Check **Developer tools → Statistics** after upgrading. If Home Assistant prompts for a unit correction and the old series uses those legacy labels, select the current label without rescaling its values. Both releases use the same numerical scale for these two sensors.

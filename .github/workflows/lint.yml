@@ -104,13 +104,15 @@ jobs:
       - env:
           HA_VERSION: ${{ needs.versions.outputs.experimental }}
         run: |
-          if ! curl --fail --silent --show-error --retry 2 --max-time 20 \
+          if curl --fail --silent --show-error --retry 2 --max-time 20 \
             "https://pypi.org/pypi/homeassistant/$HA_VERSION/json" -o /dev/null; then
-            echo "SKIPPED. Home Assistant $HA_VERSION has no available PyPI metadata." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            python -m pip install -r requirements-test.txt "homeassistant==$HA_VERSION"
+            python -m pytest
+          elif docker manifest inspect "ghcr.io/home-assistant/home-assistant:$HA_VERSION" > /dev/null; then
+            scripts/test_container.sh "ghcr.io/home-assistant/home-assistant:$HA_VERSION"
+          else
+            echo "SKIPPED. Home Assistant $HA_VERSION is unavailable on PyPI and GHCR." >> "$GITHUB_STEP_SUMMARY"
           fi
-          python -m pip install -r requirements-test.txt "homeassistant==$HA_VERSION"
-          python -m pytest
   security:
     name: Dependencies and workflow security
     runs-on: ubuntu-latest
@@ -143,7 +145,7 @@ jobs:
           archive="$RUNNER_TEMP/gitleaks.tar.gz"
           source=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           digest=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-          curl --fail --silent --show-error --retry 2 --max-time 60 "$source" -o "$archive"
+          curl --location --fail --silent --show-error --retry 2 --max-time 60 "$source" -o "$archive"
           echo "$digest  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact
