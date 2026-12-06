@@ -9,6 +9,10 @@ name: Test and lint
 permissions:
   contents: read
 
+env:
+  # The minimum supported and deployed Home Assistant releases run on 3.14.
+  HA_RUNTIME_PYTHON: "3.14"
+
 jobs:
   versions:
     name: Discover Home Assistant versions
@@ -82,7 +86,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.15"
+          python-version: ${{ env.HA_RUNTIME_PYTHON }}
       - env:
           HA_VERSION: ${{ matrix.ha }}
         run: |
@@ -123,7 +127,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.15"
+          python-version: ${{ env.HA_RUNTIME_PYTHON }}
       - env:
           HA_VERSION: ${{ needs.versions.outputs.stable }}
         run: |
