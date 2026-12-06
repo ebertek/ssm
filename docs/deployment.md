@@ -1,10 +1,10 @@
 # SSM deployment and rollback
 
-Use this runbook after the maintainer approves publishing the reviewed release and the owner approves the production update and Home Assistant restart. Record the reviewed full Git revision, source and target versions, Home Assistant version and image digest in the change record. For this release the expected update is 1.3.0 → 1.4.0, with no additional runtime dependencies and no config-entry schema migration.
+Use this runbook after the maintainer approves publishing the reviewed release and the owner approves the production update and Home Assistant restart. Record the reviewed full Git revision, source and target versions, Home Assistant version and image digest in the change record. The 1.4 series adds no runtime dependencies and reads the existing config-entry schema.
 
 ## Before the maintenance window
 
-- Verify that the exact GitHub Release points to the reviewed revision. Run `git rev-parse v1.4.0^{commit}` and compare it with the approved SHA. Confirm that the release tree has one `custom_components/ssm` directory and the package validation passed.
+- Verify that the exact GitHub Release points to the reviewed revision. Set `SSM_RELEASE` to the approved tag, run `git rev-parse "$SSM_RELEASE^{commit}"`, and compare the result with the approved SHA. Confirm that the release tree has one `custom_components/ssm` directory and the package validation passed.
 - Create a Home Assistant backup and store it privately with the credentials needed for recovery. Include the Home Assistant configuration and registries, recorder database if locally housed, and SSM package files. If the backup method omits custom integrations, archive that folder separately from the configuration volume. Validate that the backup is available and readable before proceeding. Never publish backup files or direct registry copies.
 - Record the three entity IDs, the uniqueness and service device associations, current sensor values, observation/forecast times, units, and recorder statistics metadata. Use Home Assistant’s state and history UI and read-only registry tools. Record the health of the selected SSM station and the newest reading from the authority.
 - A station returning no recent observations remains unavailable after upgrade. If necessary, obtain separate approval for a station change. Pick an active station with fresh data and agree on whether to continue the existing history under the new source or add a new entry.

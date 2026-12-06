@@ -98,7 +98,7 @@ async def test_setup_measurements_and_diagnostics(hass, clock, healthy_http):
     assert sun.attributes["device_class"] == "duration"
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["entry_version"] == "1.1"
-    assert diag["integration_version"] == "1.4.0"
+    assert diag["integration_version"] == "1.4.1"
     assert diag["radiation"]["observed_at"] == "2026-07-14T11:00:00+00:00"
     assert diag["sun_time"]["index_available"] is True
     payload = json.dumps(diag)
