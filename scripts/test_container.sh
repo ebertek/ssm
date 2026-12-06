@@ -12,8 +12,9 @@ runner_user=$(id -u):$(id -g)
 docker run --rm --user "$runner_user" --read-only --tmpfs /tmp \
   -e PIP_CACHE_DIR=/tmp/pip \
   --mount "type=bind,source=$dependencies,target=/testdeps" \
+  --mount "type=bind,source=$repo/requirements-test.txt,target=/requirements-test.txt,readonly" \
   --entrypoint python "$image" -m pip install --no-deps --target /testdeps \
-  freezegun==1.5.5 pytest==9.0.3 pytest-asyncio==1.4.0 pytest-socket==0.8.1 \
+  --constraint /requirements-test.txt freezegun pytest pytest-asyncio pytest-socket \
   iniconfig==2.3.1 pluggy==1.7.0 pygments==2.21.0
 
 docker run --rm --user "$runner_user" --network none --read-only --tmpfs /tmp \
