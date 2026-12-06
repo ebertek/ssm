@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "sensor": {
+      "radiation_level": { "default": "mdi:radioactive" },
+      "uv_index": { "default": "mdi:sun-wireless" },
+      "min_soltid": { "default": "mdi:sun-clock" }
+    }
+  }
+}

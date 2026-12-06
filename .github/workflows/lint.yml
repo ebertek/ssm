@@ -1,40 +1,151 @@
 ---
-name: Lint
+name: Test and lint
 
-on: # yamllint disable-line rule:truthy
-  push: null
-  pull_request: null
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: Lint
+  versions:
+    name: Discover Home Assistant versions
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-      packages: read
-      # To report GitHub Actions status checks
-      statuses: write
-
+    outputs:
+      required: ${{ steps.versions.outputs.required }}
+      stable: ${{ steps.versions.outputs.stable }}
+      experimental: ${{ steps.versions.outputs.experimental }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          # super-linter needs the full git history to get the
-          # list of files that changed across commits
-          fetch-depth: 0
-
-      - name: Super-Linter
-        uses: super-linter/super-linter/slim@v8.7.0 # x-release-please-version
+          persist-credentials: false
+      - id: versions
         env:
-          # To report GitHub Actions status checks
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VALIDATE_BIOME_FORMAT: false
-          VALIDATE_GIT_COMMITLINT: false
-          VALIDATE_GITHUB_ACTIONS_ZIZMOR: false
-          VALIDATE_JSCPD: false
-          VALIDATE_NATURAL_LANGUAGE: false
-          VALIDATE_PYTHON_RUFF_FORMAT: false
-          VALIDATE_SPELL_CODESPELL: false
+          DEPLOYED_COMPAT_HA: "2026.12.0"
+        run: |
+          set -euo pipefail
+          channel() {
+            curl --fail --silent --show-error --retry 2 --max-time 20 \
+              "https://version.home-assistant.io/$1.json" | jq -er '.homeassistant.default'
+          }
+          stable="$(channel stable)"
+          minimum="$(jq -er .homeassistant hacs.json)"
+          required="$(jq -cn --arg stable "$stable" --arg minimum "$minimum" --arg installed "$DEPLOYED_COMPAT_HA" \
+            '[$minimum, $installed, $stable] | unique')"
+          beta="$(channel beta || true)"
+          if [[ -z "$beta" || "$beta" == "$stable" ]]; then
+            beta="$(channel dev || true)"
+          fi
+          {
+            echo "stable=$stable"
+            echo "required=$required"
+            echo "experimental=$beta"
+          } >> "$GITHUB_OUTPUT"
+  lint:
+    name: Lint, type checking and package
+    runs-on: ubuntu-latest
+    needs: versions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+      - env:
+          HA_VERSION: ${{ needs.versions.outputs.stable }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-test.txt "homeassistant==$HA_VERSION"
+          ruff check .
+          ruff format --check .
+          mypy
+          yamllint --strict .github
+          npx --yes markdownlint-cli2@0.24.2 '**/*.md'
+          python -m scripts.validate_package
+  tests:
+    name: Tests (HA ${{ matrix.ha }})
+    runs-on: ubuntu-latest
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix:
+        ha: ${{ fromJSON(needs.versions.outputs.required) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+      - env:
+          HA_VERSION: ${{ matrix.ha }}
+        run: |
+          python -m pip install -r requirements-test.txt "homeassistant==$HA_VERSION"
+          python -m pytest --cov=custom_components/ssm --cov-report=term-missing --cov-fail-under=96
+  experimental:
+    name: Experimental Home Assistant
+    runs-on: ubuntu-latest
+    needs: versions
+    continue-on-error: true
+    if: needs.versions.outputs.experimental != ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+      - env:
+          HA_VERSION: ${{ needs.versions.outputs.experimental }}
+        run: |
+          if curl --fail --silent --show-error --retry 2 --max-time 20 \
+            "https://pypi.org/pypi/homeassistant/$HA_VERSION/json" -o /dev/null; then
+            python -m pip install -r requirements-test.txt "homeassistant==$HA_VERSION"
+            python -m pytest
+          elif docker manifest inspect "ghcr.io/home-assistant/home-assistant:$HA_VERSION" > /dev/null; then
+            scripts/test_container.sh "ghcr.io/home-assistant/home-assistant:$HA_VERSION"
+          else
+            echo "SKIPPED. Home Assistant $HA_VERSION is unavailable on PyPI and GHCR." >> "$GITHUB_STEP_SUMMARY"
+          fi
+  security:
+    name: Dependencies and workflow security
+    runs-on: ubuntu-latest
+    needs: versions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+      - env:
+          HA_VERSION: ${{ needs.versions.outputs.stable }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-test.txt "homeassistant==$HA_VERSION"
+          pip-audit --progress-spinner off
+          zizmor --offline .github/workflows
+
+  secrets:
+    name: Gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          source=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          digest=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl --location --fail --silent --show-error --retry 2 --max-time 60 "$source" -o "$archive"
+          echo "$digest  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact

@@ -3,48 +3,56 @@
   "config": {
     "step": {
       "user": {
-        "title": "Anslut till SSM-data",
-        "description": "Ställ in Strålsäkerhetsmyndighetens integration för att övervaka gammastrålningsnivåer och UV-index.",
+        "title": "Anslut till SSM",
+        "description": "Välj en gammastation, en plats för UV-prognos eller båda. Lägg till hudtyp för en uppskattad soltid.",
         "data": {
           "name": "Namn",
-          "station": "Station för strålningsnivå",
-          "location": "Plats för UV-index",
-          "skin_type": "Hudtyp"
+          "station": "Gammastation",
+          "location": "Plats för UV-prognos",
+          "skin_type": "Solkänslighet"
+        },
+        "data_description": {
+          "name": "Tjänstens namn i Home Assistant.",
+          "station": "Välj en station på SSM:s karta, eller Ingen för att hoppa över gammadata.",
+          "location": "Välj en svensk plats för molnfria UV-prognoser, eller Ingen för att hoppa över UV.",
+          "skin_type": "Valfritt. SSM använder hudtypen för att uppskatta soltid när du har valt en UV-plats."
+        }
+      },
+      "reconfigure": {
+        "title": "Ändra SSM-källor",
+        "description": "Ändra datakällorna för den här posten. Om du byter station fortsätter samma sensorhistorik i Home Assistant med mätvärden från den nya stationen.",
+        "data": {
+          "station": "Gammastation",
+          "location": "Plats för UV-prognos",
+          "skin_type": "Solkänslighet"
+        },
+        "data_description": {
+          "station": "Välj en station på SSM:s karta, eller Ingen för att hoppa över gammadata.",
+          "location": "Välj en svensk plats för molnfria UV-prognoser, eller Ingen för att hoppa över UV.",
+          "skin_type": "Valfritt. SSM använder hudtypen för att uppskatta soltid när du har valt en UV-plats."
         }
       }
     },
     "error": {
-      "cannot_connect": "Den valda SSM-konfigurationen är ogiltig.",
-      "unknown": "Ett oväntat fel inträffade."
+      "select_source": "Välj en gammastation, en plats för UV-prognos eller båda.",
+      "invalid_station": "Välj en aktuell gammastation. Ersättningsstationerna visas separat på kartan.",
+      "station_no_data": "Stationen har inga aktuella mätvärden. Kontrollera SSM:s karta eller prova en annan station.",
+      "invalid_location": "Välj en plats som stöds för UV-prognoser.",
+      "invalid_skin_type": "Välj en giltig hudtyp tillsammans med en plats för UV-prognos.",
+      "cannot_connect": "SSM kunde inte leverera aktuella data. Försök igen om en stund eller kontrollera datakällan."
     },
     "abort": {
-      "already_configured": "Den här SSM-konfigurationen är redan konfigurerad."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "SSM-integrationsalternativ",
-        "description": "Uppdatera dina inställningar för strålnings- och UV-övervakning.",
-        "data": {
-          "station": "Station för strålningsnivå",
-          "location": "Plats för UV-index",
-          "skin_type": "Hudtyp"
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "Den valda SSM-konfigurationen är ogiltig.",
-      "unknown": "Ett oväntat fel inträffade."
+      "already_configured": "Datakällorna har redan konfigurerats.",
+      "reconfigure_successful": "SSM:s datakällor har uppdaterats."
     }
   },
   "selector": {
     "station": {
       "options": {
-        "20": "Bjuruklubb (Skellefteå)",
+        "20": "Bjuruklubb (Skellefteå), äldre",
         "5": "Brämön",
         "7": "Fårösund",
-        "18": "Gielas (Kittelfjäll)",
+        "18": "Gielas (Kittelfjäll), äldre",
         "8": "Gävle",
         "17": "Göteborg",
         "16": "Hallands Väderö",
@@ -68,7 +76,10 @@
         "24": "Visingsö",
         "1277": "Växjö",
         "23": "Ölands norra udde",
-        "13": "Ölands södra udde"
+        "13": "Ölands södra udde",
+        "none": "Ingen",
+        "1279": "Bjuröklubb (Skellefteå)",
+        "1280": "Gielas (Kittelfjäll)"
       }
     },
     "location": {
@@ -94,24 +105,26 @@
         "sverige-vemdalen": "Vemdalen",
         "sverige-oland": "Öland",
         "sverige-orebro": "Örebro",
-        "sverige-ostersund": "Östersund"
+        "sverige-ostersund": "Östersund",
+        "none": "Ingen"
       }
     },
     "skin_type": {
       "options": {
-        "1": "Typ 1: Alltid röd - aldrig brun. Oftast rödhåriga och blonda personer med blå eller gröna ögon och ljus hy. Personer med många hudfläckar.",
-        "2": "Typ 2: Alltid röd - ibland brun. Oftast mörkblonda personer med blå ögon och ljus hy.",
-        "3": "Typ 3: Ibland röd - alltid brun. Oftast mörkhåriga personer med ljus till ljusbrun hy.",
-        "4": "Typ 4: Sällan röd - alltid brun. Oftast mörkhåriga personer med naturligt ljusbrun hy.",
-        "5": "Typ 5: Mycket sällan röd - alltid brun. Oftast mörkhåriga personer med naturligt mörkbrun hy.",
-        "6": "Typ 6: Aldrig röd - alltid brun. Oftast mörkhåriga personer med nästan helt svart hy."
+        "1": "1 · Blir alltid röd, aldrig brun",
+        "2": "2 · Blir oftast röd, ibland brun",
+        "3": "3 · Blir ibland röd, alltid brun",
+        "4": "4 · Blir sällan röd, alltid brun",
+        "5": "5 · Blir mycket sällan röd, alltid brun",
+        "6": "6 · Blir aldrig röd, djupt pigmenterad hud",
+        "none": "Ingen"
       }
     }
   },
   "entity": {
     "sensor": {
       "min_soltid": {
-        "name": "Min soltid",
+        "name": "Uppskattad soltid",
         "state_attributes": {
           "shade_direct_sun": {
             "name": "I direkt solljus (latitud)"
@@ -132,7 +145,13 @@
             "name": "I mycket skugga (UV-index)"
           },
           "last_updated": {
-            "name": "Senast uppdaterad"
+            "name": "Tid för mätning eller källdata"
+          },
+          "rest_of_day": {
+            "name": "SSM:s resultat gäller resten av dagen"
+          },
+          "calculation_method": {
+            "name": "Beräkningsmetod"
           }
         }
       },
@@ -166,7 +185,10 @@
             }
           },
           "last_updated": {
-            "name": "Senast uppdaterad"
+            "name": "Tid för mätning eller källdata"
+          },
+          "forecast_hour": {
+            "name": "Prognostimme"
           }
         }
       },
@@ -183,10 +205,18 @@
             "name": "Genomsnittlig nivå"
           },
           "last_updated": {
-            "name": "Senast uppdaterad"
+            "name": "Tid för mätning eller källdata"
           }
         }
       }
+    }
+  },
+  "exceptions": {
+    "no_sources": {
+      "message": "Ingen SSM-källa gav användbara data. Home Assistant försöker igen."
+    },
+    "invalid_settings": {
+      "message": "Välj en gammastation eller en plats för UV-prognos som stöds under Konfigurera om."
     }
   }
 }
