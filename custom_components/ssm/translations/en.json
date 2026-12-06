@@ -3,48 +3,56 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to SSM data",
-        "description": "Set up the Swedish Radiation Safety Authority integration to monitor radiation and UV data.",
+        "title": "Connect to SSM",
+        "description": "Select a gamma station, a UV forecast location, or both. Add a skin type to include an exposure estimate.",
         "data": {
           "name": "Name",
-          "station": "Station for radiation data",
-          "location": "Location for UV index",
-          "skin_type": "Skin type"
+          "station": "Gamma monitoring station",
+          "location": "UV forecast location",
+          "skin_type": "Skin sensitivity"
+        },
+        "data_description": {
+          "name": "Name of the service shown in Home Assistant.",
+          "station": "Choose a station on the SSM map, or None to skip gamma data.",
+          "location": "Choose a supported Swedish location for clear-sky forecasts, or None to skip UV.",
+          "skin_type": "Optional. Used by SSM to estimate exposure time when a UV location is selected."
+        }
+      },
+      "reconfigure": {
+        "title": "Change SSM sources",
+        "description": "Change the feeds for this entry. Selecting another station continues the same Home Assistant sensor history with readings from the new station.",
+        "data": {
+          "station": "Gamma monitoring station",
+          "location": "UV forecast location",
+          "skin_type": "Skin sensitivity"
+        },
+        "data_description": {
+          "station": "Choose a station on the SSM map, or None to skip gamma data.",
+          "location": "Choose a supported Swedish location for clear-sky forecasts, or None to skip UV.",
+          "skin_type": "Optional. Used by SSM to estimate exposure time when a UV location is selected."
         }
       }
     },
     "error": {
-      "cannot_connect": "The selected SSM configuration is invalid.",
-      "unknown": "Unexpected error"
+      "select_source": "Select a radiation station, a UV forecast location, or both.",
+      "invalid_station": "Select a current radiation station. The map lists replacement instruments separately.",
+      "station_no_data": "This station has no recent readings. Check the SSM map or try another station.",
+      "invalid_location": "Select a supported UV forecast location.",
+      "invalid_skin_type": "Select a supported skin type together with a UV forecast location.",
+      "cannot_connect": "SSM could not supply current data. Try again shortly or check the selected feed."
     },
     "abort": {
-      "already_configured": "This SSM configuration is already configured."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "SSM integration options",
-        "description": "Update your radiation and UV monitoring settings.",
-        "data": {
-          "station": "Station for radiation data",
-          "location": "Location for UV index",
-          "skin_type": "Skin type"
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "The selected SSM configuration is invalid.",
-      "unknown": "Unexpected error"
+      "already_configured": "These sources are already configured.",
+      "reconfigure_successful": "SSM sources updated."
     }
   },
   "selector": {
     "station": {
       "options": {
-        "20": "Bjuruklubb (Skellefteå)",
+        "20": "Bjuruklubb (Skellefteå), legacy",
         "5": "Brämön",
         "7": "Fårösund",
-        "18": "Gielas (Kittelfjäll)",
+        "18": "Gielas (Kittelfjäll), legacy",
         "8": "Gävle",
         "17": "Gothenburg",
         "16": "Hallands Väderö",
@@ -68,7 +76,10 @@
         "24": "Visingsö",
         "1277": "Växjö",
         "23": "Öland's northern cape",
-        "13": "Öland's southern cape"
+        "13": "Öland's southern cape",
+        "none": "None",
+        "1279": "Bjuröklubb (Skellefteå)",
+        "1280": "Gielas (Kittelfjäll)"
       }
     },
     "location": {
@@ -94,24 +105,26 @@
         "sverige-vemdalen": "Vemdalen",
         "sverige-oland": "Öland",
         "sverige-orebro": "Örebro",
-        "sverige-ostersund": "Östersund"
+        "sverige-ostersund": "Östersund",
+        "none": "None"
       }
     },
     "skin_type": {
       "options": {
-        "1": "Type 1: Always burns, never tans (palest; freckles); very light or white, \"Celtic\" type.",
-        "2": "Type 2: Usually burns, tans minimally (light colored but darker than pale); light or light-skinned European.",
-        "3": "Type 3: Sometimes mild burn, tans uniformly (golden honey or olive); light intermediate, or dark-skinned European.",
-        "4": "Type 4: Burns minimally, always tans well (moderate brown); dark intermediate or \"olive skin\".",
-        "5": "Type 5: Very rarely burns, tans very easily (dark brown); dark or \"brown\" type.",
-        "6": "Type 6: Never burns (deeply pigmented dark brown to darkest brown); very dark or \"black\" type."
+        "1": "1 · Always burns, never tans",
+        "2": "2 · Usually burns, tans a little",
+        "3": "3 · Sometimes burns, tans gradually",
+        "4": "4 · Rarely burns, tans easily",
+        "5": "5 · Very rarely burns, tans very easily",
+        "6": "6 · Never burns, deeply pigmented skin",
+        "none": "None"
       }
     }
   },
   "entity": {
     "sensor": {
       "min_soltid": {
-        "name": "My time in the sun",
+        "name": "Sun exposure estimate",
         "state_attributes": {
           "shade_direct_sun": {
             "name": "In direct sun (latitude)"
@@ -132,7 +145,13 @@
             "name": "In full shade (UV index)"
           },
           "last_updated": {
-            "name": "Last updated"
+            "name": "Time of observation or source data"
+          },
+          "rest_of_day": {
+            "name": "SSM result applies for the rest of the day"
+          },
+          "calculation_method": {
+            "name": "Calculation method"
           }
         }
       },
@@ -166,7 +185,10 @@
             }
           },
           "last_updated": {
-            "name": "Last updated"
+            "name": "Time of observation or source data"
+          },
+          "forecast_hour": {
+            "name": "Forecast hour"
           }
         }
       },
@@ -183,10 +205,18 @@
             "name": "Average level"
           },
           "last_updated": {
-            "name": "Last updated"
+            "name": "Time of observation or source data"
           }
         }
       }
+    }
+  },
+  "exceptions": {
+    "no_sources": {
+      "message": "No SSM feed supplied usable data. Home Assistant will retry."
+    },
+    "invalid_settings": {
+      "message": "Choose a supported station or a UV forecast location in Reconfigure."
     }
   }
 }

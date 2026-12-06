@@ -1,0 +1,32 @@
+[
+  {
+    "location": {
+      "locationId": 1,
+      "name": "Sala"
+    },
+    "latest": {
+      "date": "2026-07-14T11:00:00Z",
+      "value": 0.132
+    }
+  },
+  {
+    "location": {
+      "locationId": 20,
+      "name": "Bjuruklubb (Skellefteå)"
+    },
+    "latest": {
+      "date": "2025-11-17T17:00:00Z",
+      "value": null
+    }
+  },
+  {
+    "location": {
+      "locationId": 1279,
+      "name": "Bjuröklubb (Skellefteå)"
+    },
+    "latest": {
+      "date": "2026-07-14T11:00:00Z",
+      "value": 0.0915
+    }
+  }
+]

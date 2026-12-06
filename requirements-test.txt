@@ -1,0 +1,10 @@
+freezegun==1.5.5
+mypy==2.4.1
+pip-audit==2.10.1
+pytest==9.0.3
+pytest-asyncio==1.4.0
+pytest-cov==7.1.0
+pytest-socket==0.8.1
+ruff==0.17.6
+yamllint==1.38.0
+zizmor==1.33.1
