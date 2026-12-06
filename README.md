@@ -37,22 +37,32 @@ The gamma selector covers the [SSM map’s Swedish stations](https://karttjanst.
 | `sensor.ssm_uv_index` | Unitless clear-sky UV index forecast for the current Swedish local hour. | Refreshes the daily CAMS forecast from SSM every three hours, on offset changes and after missing data. Selects the current hour on each 15-minute coordinator tick. `last_updated` is SSM’s forecast collection time and `forecast_hour` is the selected slot, both in UTC. Zero is a valid forecast. |
 | `sensor.ssm_min_soltid` | SSM’s direct-sun exposure estimate in **minutes** for the selected skin sensitivity. | Uses the historical location and hour model when available. The fixed rounded forecast UV calculation is used for UV-only locations and when the historical estimate fails. Both sets of shade attributes are available when their respective estimate succeeds. `last_updated` is the UTC hour the result applies to. |
 
-An SSM **rest of day** result is shown as an unknown numeric state with `rest_of_day: true`. Durations can also be capped by SSM. The exposure estimate is informational and cannot guarantee safe sun exposure. Clear-sky UV may differ from actual conditions, especially with clouds, reflective surroundings or altitudes different from the model. Consult SSM’s guidance before making decisions about exposure. [How Min soltid works](https://www.stralsakerhetsmyndigheten.se/omraden/sol-och-solarier/rad-och-rekommendationer/berakna-min-soltid/sa-fungerar-min-soltid/)
+SSM shows **Rest of day** when the estimated end time would extend past 18:00 local time. The minutes sensor then has no numeric value and exposes `rest_of_day: true`. This produces a gap in its numeric statistics. The dashboard example displays the SSM wording. Durations can also be capped by SSM. The exposure estimate is informational and cannot guarantee safe sun exposure. Clear-sky UV may differ from actual conditions, especially with clouds, reflective surroundings or altitudes different from the model. [How Min soltid works](https://www.stralsakerhetsmyndigheten.se/omraden/sol-och-solarier/rad-och-rekommendationer/berakna-min-soltid/sa-fungerar-min-soltid/)
 
 All three sensors use the measurement state class and their existing recorder statistics units. Recorder excludes bulky forecast and changing timestamp attributes from history. The integration exposes environmental data and does not provide alarms or emergency alerts.
 
 ### Dashboard example
 
 ```yaml
-type: entities
-title: SSM environmental data
-entities:
-  - sensor.ssm_radiation_level
-  - sensor.ssm_uv_index
-  - sensor.ssm_min_soltid
+type: vertical-stack
+cards:
+  - type: entities
+    title: SSM environmental data
+    entities:
+      - sensor.ssm_radiation_level
+      - sensor.ssm_uv_index
+  - type: markdown
+    entity_id: sensor.ssm_min_soltid
+    content: |-
+      {% set entity = config.entity_id -%}
+      **Sun exposure estimate** · {% if is_state(entity, 'unavailable') %}Unavailable
+      {%- elif state_attr(entity, 'rest_of_day') is true %}Rest of day
+      {%- elif has_value(entity) %}{{ states(entity, with_unit=true) }}
+      {%- else %}Unknown
+      {%- endif %}
 ```
 
-For a UV badge or reminder, use a numeric-state trigger on `sensor.ssm_uv_index`, for example `above: 2.9`. Check availability before displaying a duration in a template. A qualitative or unavailable state should remain visibly distinct from a numerical zero.
+For a UV badge or reminder, use a numeric-state trigger on `sensor.ssm_uv_index`, for example `above: 2.9`. For a renamed sensor or a second SSM entry, substitute its entity ID in the card.
 
 ## Troubleshooting
 
@@ -74,4 +84,4 @@ See [development and release instructions](CONTRIBUTING.md), the [upstream contr
 
 ## Attribution and license
 
-Data comes from [Strålsäkerhetsmyndigheten](https://www.stralsakerhetsmyndigheten.se/). SSM’s clear-sky UV forecasts are based on Copernicus Atmosphere Monitoring Service (CAMS) data. The source code and the independent integration artwork are covered by the [Apache 2.0 license](LICENSE). Upstream data and third-party material remain subject to their own terms.
+Data comes from [Strålsäkerhetsmyndigheten](https://www.stralsakerhetsmyndigheten.se/). SSM’s clear-sky UV forecasts are based on Copernicus Atmosphere Monitoring Service (CAMS) data. The source code is covered by the [Apache 2.0 license](LICENSE). The SSM shield and wordmark identify the data provider and belong to Strålsäkerhetsmyndigheten. Upstream data and artwork remain subject to their own terms.
