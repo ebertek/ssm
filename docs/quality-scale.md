@@ -17,7 +17,7 @@ This is SSM’s internal assessment for the 1.4 release candidate. The official 
 | --- | --- | --- | --- |
 | `action-setup` | NOT APPLICABLE | NOT APPLICABLE | SSM exposes data and no integration actions. |
 | `appropriate-polling` | PARTIAL | PASS | Source cadence in `const.py` and `coordinator.py`. Poll cadence test measures requests and unchanged states. |
-| `brands` | PARTIAL | PASS | Custom `brand/` assets include an independently designed transparent PNG at each required size. Package validator checks the files. |
+| `brands` | PARTIAL | PASS | Custom `brand/` includes the existing SSM data provider artwork as transparent PNGs. The package validator checks the image sizes and format. |
 | `common-modules` | FAIL | PASS | Coordinator lives in `coordinator.py`. The one platform has one reusable entity in `sensor.py`. |
 | `config-flow` | PASS | PASS | UI-only setup, selectors and field descriptions. Tests exercise station-only, UV-only and mixed setup. |
 | `config-flow-test-coverage` | FAIL | PASS | `test_config_flow.py` exercises creation, validation and recovery, translation keys, options compatibility, reconfiguration, and concurrent duplicate checks. Coverage reports 100% of the flow with branches. |
